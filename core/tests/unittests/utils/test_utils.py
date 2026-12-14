@@ -83,6 +83,33 @@ class TestInferProblemType(unittest.TestCase):
         assert inferred_problem_type == REGRESSION
 
 
+@pytest.mark.parametrize(
+    "values, dtype, expected_problem_type",
+    [
+        (np.arange(100) % 4, "Int64", MULTICLASS),
+        (np.arange(100) % 4, "UInt8", MULTICLASS),
+        (np.arange(1000), "Int32", REGRESSION),
+        (np.arange(100) % 4 * 1.0, "Float64", MULTICLASS),
+        (np.linspace(0, 1, 1000), "Float64", REGRESSION),
+    ],
+)
+def test_infer_problem_type_nullable_numeric_dtype(values, dtype, expected_problem_type):
+    y = pd.Series(values, dtype=dtype)
+    assert infer_problem_type(y) == expected_problem_type
+    # Same result as the equivalent numpy-backed label
+    assert infer_problem_type(y.astype(y.dtype.numpy_dtype)) == expected_problem_type
+
+
+def test_infer_problem_type_timedelta_label_unchanged():
+    y = pd.Series(pd.to_timedelta(np.arange(100) % 4, unit="D"))
+    assert infer_problem_type(y) == MULTICLASS
+
+
+def test_infer_problem_type_nullable_numeric_dtype_with_missing_values():
+    y = pd.Series([1, 2, 3, pd.NA] * 25, dtype="Int64")
+    assert infer_problem_type(y) == MULTICLASS
+
+
 def _assert_equals_generate_train_test_split(X, y, test_size, problem_type=None, test_equals=True, train_size=None):
     X_train, X_test, y_train, y_test = generate_train_test_split(
         X=X, y=y, problem_type=problem_type, test_size=test_size, train_size=train_size

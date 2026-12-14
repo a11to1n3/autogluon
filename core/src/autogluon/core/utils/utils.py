@@ -635,6 +635,9 @@ def infer_problem_type(y: Series, silent=False) -> str:
     else:
         regression_threshold = REGRESS_THRESHOLD_SMALL_DATA
 
+    # pandas nullable dtypes (e.g. Int64, Float64) are not understood by np.issubdtype: use their numpy counterpart
+    numpy_dtype = getattr(y.dtype, "numpy_dtype", y.dtype)
+
     unique_count = len(unique_values)
     if unique_count == 2:
         problem_type = BINARY
@@ -642,7 +645,7 @@ def infer_problem_type(y: Series, silent=False) -> str:
     elif y.dtype.name in ["object", "category", "string"]:
         problem_type = MULTICLASS
         reason = f"dtype of label-column == {y.dtype.name}"
-    elif np.issubdtype(y.dtype, np.floating):
+    elif np.issubdtype(numpy_dtype, np.floating):
         unique_ratio = unique_count / float(num_rows)
         if (unique_ratio <= regression_threshold) and (unique_count <= MULTICLASS_UPPER_LIMIT):
             try:
@@ -659,7 +662,7 @@ def infer_problem_type(y: Series, silent=False) -> str:
         else:
             problem_type = REGRESSION
             reason = "dtype of label-column == float and many unique label-values observed"
-    elif np.issubdtype(y.dtype, np.integer):
+    elif np.issubdtype(numpy_dtype, np.integer):
         unique_ratio = unique_count / float(num_rows)
         if (unique_ratio <= regression_threshold) and (unique_count <= MULTICLASS_UPPER_LIMIT):
             problem_type = MULTICLASS  # TODO: Check if integers are from 0 to n-1 for n unique values, if they have a wide spread, it could still be regression
