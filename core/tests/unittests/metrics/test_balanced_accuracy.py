@@ -52,3 +52,22 @@ def test_balanced_accuracy_matches_sklearn_when_all_classes_are_present(seed):
         y_pred = np.where(rng.random(200) < 0.7, y_true, rng.integers(0, num_classes, size=200))
         expected = sklearn.metrics.balanced_accuracy_score(y_true, y_pred)
         assert balanced_accuracy(y_true, y_pred) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("seed", range(5))
+@pytest.mark.parametrize("num_classes", [2, 4])
+def test_balanced_accuracy_with_sample_weight_matches_sklearn(seed, num_classes):
+    rng = np.random.default_rng(seed)
+    y_true = rng.integers(0, num_classes, size=200)
+    y_pred = np.where(rng.random(200) < 0.7, y_true, rng.integers(0, num_classes, size=200))
+    sample_weight = rng.random(200)
+    expected = sklearn.metrics.balanced_accuracy_score(y_true, y_pred, sample_weight=sample_weight)
+    assert balanced_accuracy(y_true, y_pred, sample_weight=sample_weight) == pytest.approx(expected)
+
+
+def test_balanced_accuracy_with_uniform_sample_weight_equals_unweighted():
+    y_true = np.array([0, 0, 0, 1, 1, 2])
+    y_pred = np.array([0, 1, 0, 1, 0, 2])
+    assert balanced_accuracy(y_true, y_pred, sample_weight=np.full(6, 3.0)) == pytest.approx(
+        balanced_accuracy(y_true, y_pred)
+    )

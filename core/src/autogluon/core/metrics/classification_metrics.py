@@ -34,7 +34,7 @@ def _check_targets_compat(solution, prediction):
     return out[:3]
 
 
-def balanced_accuracy(solution, prediction):
+def balanced_accuracy(solution, prediction, sample_weight=None):
     y_type, solution, prediction = _check_targets_compat(solution, prediction)
 
     if y_type not in ["binary", "multiclass", "multilabel-indicator"]:
@@ -71,8 +71,16 @@ def balanced_accuracy(solution, prediction):
     else:
         raise NotImplementedError(f"bac_metric does not support task type {y_type}")
 
-    fn = np.sum(np.multiply(solution, (1 - prediction)), axis=0, dtype=float)
-    tp = np.sum(np.multiply(solution, prediction), axis=0, dtype=float)
+    if sample_weight is None:
+        weight = 1.0
+    else:
+        # Weighted counts give the weighted recall of each class, as in sklearn's balanced_accuracy_score
+        weight = np.asarray(sample_weight, dtype=float)
+        if solution.ndim == 2:
+            weight = weight[:, None]
+
+    fn = np.sum(weight * np.multiply(solution, (1 - prediction)), axis=0, dtype=float)
+    tp = np.sum(weight * np.multiply(solution, prediction), axis=0, dtype=float)
     # A class with no samples in `solution` has no recall, so it is left out of the average, as in sklearn's
     # `balanced_accuracy_score`. The bounding below would give it a recall of 1: a class found only in `prediction`
     # raised the score, so predicting a class absent from `solution` scored better than predicting a present one.
@@ -84,8 +92,8 @@ def balanced_accuracy(solution, prediction):
     tpr = tp / pos_num  # true positive rate (sensitivity)
 
     if y_type in ("binary", "multilabel-indicator"):
-        tn = np.sum(np.multiply((1 - solution), (1 - prediction)), axis=0, dtype=float)
-        fp = np.sum(np.multiply((1 - solution), prediction), axis=0, dtype=float)
+        tn = np.sum(weight * np.multiply((1 - solution), (1 - prediction)), axis=0, dtype=float)
+        fp = np.sum(weight * np.multiply((1 - solution), prediction), axis=0, dtype=float)
         neg_present = (tn + fp) > 0
         tn = np.maximum(eps, tn)
         neg_num = np.maximum(eps, tn + fp)
