@@ -485,6 +485,22 @@ def test_when_horizon_weight_is_checked_then_horizon_weight_has_correct_shape(ho
     assert scorer.horizon_weight.shape == (1, prediction_length)
 
 
+@pytest.mark.parametrize("metric_cls", AVAILABLE_METRICS.values())
+def test_when_scorer_horizon_weight_does_not_match_prediction_length_then_check_get_evaluation_metric_raises(
+    metric_cls,
+):
+    scorer = metric_cls(prediction_length=2, horizon_weight=[1, 3])
+    with pytest.raises(ValueError, match="horizon_weight must have length equal to prediction_length=4"):
+        check_get_evaluation_metric(scorer, prediction_length=4)
+
+
+def test_when_scorer_horizon_weight_matches_prediction_length_then_check_get_evaluation_metric_keeps_it():
+    scorer = check_get_evaluation_metric(
+        AVAILABLE_METRICS["MASE"](prediction_length=2, horizon_weight=[1, 3]), prediction_length=2
+    )
+    assert np.allclose(scorer.horizon_weight, [[0.5, 1.5]])
+
+
 @pytest.fixture(scope="module")
 def partially_matching_predictions():
     # For each item, the error equals zero for the first two time steps, and the error is positive for the remainder

@@ -111,6 +111,9 @@ def check_get_evaluation_metric(
         scorer.prediction_length = prediction_length
         if seasonal_period is not None:
             scorer.seasonal_period = seasonal_period
+        if horizon_weight is None:
+            # Keep the scorer's own horizon_weight, but check that it still matches the new prediction_length
+            horizon_weight = scorer.horizon_weight
         if horizon_weight is not None:
             scorer.horizon_weight = scorer.check_get_horizon_weight(
                 horizon_weight, prediction_length=prediction_length
